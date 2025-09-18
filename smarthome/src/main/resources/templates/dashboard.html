@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Home Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="bg-gray-100 font-sans">
+<div class="max-w-6xl mx-auto px-4 py-8">
+	<div class="flex justify-between items-center mb-6">
+	    <h1 class="text-3xl font-bold text-indigo-700">Smart Home Dashboard</h1>
+	    <form th:action="@{/logout}" method="get">
+	        <button type="submit" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Logout</button>
+	    </form>
+		 
+	</div>
+
+
+    <!-- Success Message -->
+    <div th:if="${successMessage}">
+        <script>
+            Swal.fire({
+                icon: 'success',
+                title: 'Success',
+                text: "[[${successMessage}]]",
+                showConfirmButton: false,
+                timer: 2000
+            });
+        </script>
+    </div>
+
+    <!-- Filter by Room -->
+	<form method="get" th:action="@{/dashboard}" class="mb-6 flex flex-wrap gap-4">
+	    <select name="room" class="border px-3 py-2 rounded">
+			<option value="" th:selected="${#strings.isEmpty(param.room)}">All Rooms</option>
+			<option value="Living Room" th:selected="${param.room == 'Living Room'}">Living Room</option>
+			<option value="Bedroom" th:selected="${param.room == 'Bedroom'}">Bedroom</option>
+			<option value="Kitchen" th:selected="${param.room == 'Kitchen'}">Kitchen</option>
+
+	    </select>
+	    <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded" >Filter</button>
+		 
+		 <a href="/add-device-form" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Add New Device</a>
+	 	</form>
+
+
+    <!-- DEVICE LIST -->
+    <div class="mb-8">
+        <h2 class="text-xl font-semibold mb-2">Devices</h2>
+        <div class="overflow-x-auto bg-white shadow-md rounded-lg">
+            <table class="min-w-full table-auto">
+                <thead class="bg-indigo-600 text-white">
+                    <tr>
+                        <th class="px-4 py-2">Name</th>
+                        <th class="px-4 py-2">Status</th>
+                        <th class="px-4 py-2">Room</th>
+                        <th class="px-4 py-2">Action</th>
+                    </tr>
+                </thead>
+                <tbody th:each="device : ${devices}">
+                    <tr class="text-center border-b">
+                        <td class="px-4 py-2" th:text="${device.name}"></td>
+                        <td class="px-4 py-2">
+                            <span th:text="${device.status} ? 'ON' : 'OFF'" th:classappend="${device.status} ? 'text-green-600 font-semibold' : 'text-red-500 font-semibold'"></span>
+                        </td>
+                        <td class="px-4 py-2" th:text="${device.room}"></td>
+                        <td class="px-4 py-2">
+                            <form method="post" th:action="@{/toggle-device}">
+                                <input type="hidden" name="deviceId" th:value="${device.id}" />
+                                <button type="submit" class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600">Toggle</button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SCHEDULE FORM -->
+    <div class="mb-8">
+        <h2 class="text-xl font-semibold mb-2">Add / Edit Schedule</h2>
+        <form method="post" th:action="@{/save-schedule}" th:object="${schedule}" class="bg-white p-6 shadow-md rounded-lg space-y-4">
+            <input type="hidden" th:field="*{id}" />
+            <div>
+                <label class="block text-sm font-medium">Time</label>
+                <input type="time" th:field="*{actionTime}" required class="w-full border px-3 py-2 rounded"/>
+            </div>
+            <div>
+                <label class="block text-sm font-medium">Action Type</label>
+                <select th:field="*{actionType}" class="w-full border px-3 py-2 rounded">
+                    <option value="ON">ON</option>
+                    <option value="OFF">OFF</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium">Device</label>
+                <select th:field="*{device.id}" class="w-full border px-3 py-2 rounded" required>
+                    <option th:each="d : ${devices}" th:value="${d.id}" th:text="${d.name} + ' - ' + ${d.room}"></option>
+                </select>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 text-white py-2 rounded hover:bg-indigo-700">Save</button>
+        </form>
+    </div>
+
+    <!-- SCHEDULE LIST -->
+    <div>
+        <h2 class="text-xl font-semibold mb-2">Scheduled Actions</h2>
+        <div class="overflow-x-auto bg-white shadow-md rounded-lg">
+            <table class="min-w-full table-auto">
+                <thead class="bg-gray-200">
+                    <tr>
+                        <th class="px-4 py-2">Time</th>
+                        <th class="px-4 py-2">Type</th>
+                        <th class="px-4 py-2">Device</th>
+                        <th class="px-4 py-2">Actions</th>
+                    </tr>
+                </thead>
+                <tbody th:each="s : ${schedules}" class="text-center">
+                    <tr>
+                        <td class="px-4 py-2" th:text="${s.actionTime}"></td>
+                        <td class="px-4 py-2" th:text="${s.actionType}"></td>
+                        <td class="px-4 py-2" th:text="${s.device.name}"></td>
+                        <td class="px-4 py-2">
+                            <form th:action="@{'/edit-schedule/' + ${s.id}}" method="get" style="display:inline">
+                                <button type="submit" class="text-blue-600 hover:underline">Edit</button>
+                            </form>
+							<form th:action="@{'/delete-schedule/' + ${s.id}}" method="post" style="display:inline">
+							    <button type="submit" class="text-red-600 hover:underline">Delete</button>
+							</form>
+
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+</body>
+</html>
